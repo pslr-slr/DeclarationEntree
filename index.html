@@ -1,0 +1,1756 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Déclaration d'entrée au port de plaisance</title>
+<style>
+  :root{
+    --blue:#2a78d6;
+    --blue-dark:#184f95;
+    --blue-pale:#eaf2fc;
+    --violet:#4a3aa7;
+    --violet-pale:#eeecf9;
+    --orange:#eb6834;
+    --orange-pale:#fdece3;
+    --good:#0ca30c;
+    --good-pale:#e7f7e7;
+    --critical:#d03b3b;
+    --surface:#fcfcfb;
+    --page:#f4f4f2;
+    --ink:#0b0b0b;
+    --ink-secondary:#52514e;
+    --muted:#898781;
+    --gridline:#e1e0d9;
+    --baseline:#c3c2b7;
+    --border:rgba(11,11,11,0.10);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background:var(--page);
+    color:var(--ink);
+    line-height:1.45;
+  }
+  .app{max-width:920px;margin:0 auto;padding-bottom:100px;}
+  .screen[hidden]{display:none;}
+  .mode-banner{background:var(--orange-pale);border:1px solid var(--orange);border-radius:10px;padding:14px 16px;font-size:13.5px;margin-bottom:22px;color:var(--ink-secondary);}
+  .mode-banner strong{color:var(--ink);}
+
+  .review-card{border:1px solid var(--gridline);border-radius:12px;padding:20px;margin-bottom:20px;background:var(--surface);}
+  .review-card h3{margin-top:0;font-size:16px;}
+  .review-columns{display:flex;gap:26px;flex-wrap:wrap;}
+  .review-doc-col{flex:1;min-width:240px;}
+  .review-info-col{flex:1.5;min-width:300px;}
+  .doc-preview-box{border:1px dashed var(--gridline);border-radius:10px;padding:14px;text-align:center;background:#fbfbfa;min-height:160px;display:flex;align-items:center;justify-content:center;margin-bottom:14px;}
+  .doc-preview-box img{max-width:100%;max-height:300px;border-radius:6px;}
+  .doc-preview-box embed{width:100%;height:300px;}
+  .doc-preview-box a{color:var(--blue-dark);font-weight:600;text-decoration:underline;}
+  .review-status-row{display:flex;gap:8px;margin:14px 0 4px;}
+  .status-btn{flex:1;padding:9px 10px;border-radius:8px;border:1.5px solid var(--gridline);background:#fff;font-weight:700;font-size:12.5px;cursor:pointer;color:var(--ink-secondary);}
+  .status-btn.status-accept.active{background:var(--good-pale);border-color:var(--good);color:var(--good);}
+  .status-btn.status-reject.active{background:#fbe6e6;border-color:var(--critical);color:var(--critical);}
+  .status-btn.status-pending.active{background:var(--blue-pale);border-color:var(--blue);color:var(--blue-dark);}
+  .motif-field{margin-top:10px;}
+  .email-preview{background:#fff;border:1px solid var(--gridline);border-radius:10px;padding:18px;margin-top:6px;}
+  .email-preview .email-subject{font-weight:700;margin-bottom:8px;font-size:14.5px;}
+  .email-preview .email-meta{color:var(--muted);font-size:12px;margin-bottom:10px;}
+
+  /* Header */
+  .app-header{
+    background:linear-gradient(135deg,var(--blue-dark),var(--blue));
+    color:#fff;
+    padding:20px 24px;
+  }
+  .header-inner{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+  .brand{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:700;}
+  .brand-icon{font-size:24px;}
+  .legal-badge{
+    background:rgba(255,255,255,0.16);
+    border:1px solid rgba(255,255,255,0.35);
+    color:#fff;
+    padding:6px 12px;
+    border-radius:999px;
+    font-size:13px;
+    cursor:pointer;
+    white-space:nowrap;
+  }
+  .legal-badge:hover{background:rgba(255,255,255,0.26);}
+
+  /* Legal banner */
+  .legal-banner{
+    background:var(--blue-pale);
+    border-bottom:1px solid var(--border);
+    padding:14px 24px;
+    font-size:13.5px;
+    color:var(--ink-secondary);
+  }
+  .legal-banner p{margin:0;}
+  .link-btn{
+    background:none;border:none;color:var(--blue-dark);text-decoration:underline;
+    cursor:pointer;font-size:inherit;padding:0;font-family:inherit;
+  }
+  .legal-detail{margin-top:10px;padding-top:10px;border-top:1px dashed var(--baseline);}
+  .legal-detail ul{margin:6px 0 0 18px;padding:0;}
+  .legal-detail li{margin-bottom:6px;}
+
+  /* Stepper */
+  .stepper{background:var(--surface);border-bottom:1px solid var(--border);padding:18px 16px 14px;overflow-x:auto;}
+  .stepper ol{display:flex;list-style:none;margin:0;padding:0;min-width:640px;}
+  .step{flex:1;text-align:center;position:relative;cursor:pointer;}
+  .step:not(:last-child)::after{
+    content:"";position:absolute;top:17px;left:50%;width:100%;height:2px;background:var(--gridline);z-index:0;
+  }
+  .step.done:not(:last-child)::after{background:var(--good);}
+  .step-circle{
+    position:relative;z-index:1;
+    display:inline-flex;align-items:center;justify-content:center;
+    width:34px;height:34px;border-radius:50%;
+    background:#fff;border:2px solid var(--gridline);color:var(--muted);
+    font-weight:700;font-size:14px;margin-bottom:6px;
+  }
+  .step.active .step-circle{border-color:var(--blue);color:var(--blue);background:var(--blue-pale);}
+  .step.done .step-circle{border-color:var(--good);background:var(--good);color:#fff;}
+  .step-label{display:block;font-size:12px;color:var(--muted);}
+  .step.active .step-label{color:var(--ink);font-weight:600;}
+  .step.done .step-label{color:var(--good);}
+
+  /* Form container */
+  .form-container{background:var(--surface);margin:20px 16px;border-radius:14px;border:1px solid var(--border);padding:28px 28px 12px;box-shadow:0 1px 3px rgba(11,11,11,0.04);}
+  .step-panel h2{margin:0 0 6px;font-size:22px;}
+  .step-help{color:var(--ink-secondary);font-size:14px;margin:0 0 20px;}
+  h3{font-size:16px;margin:24px 0 12px;}
+
+  .field{margin-bottom:16px;}
+  .field label{display:block;font-size:13.5px;font-weight:600;margin-bottom:5px;}
+  .field .hint{font-weight:400;color:var(--muted);font-size:12px;}
+  input[type=text],input[type=email],input[type=tel],input[type=date],input[type=time],input[type=number],select{
+    width:100%;padding:10px 12px;border:1px solid var(--gridline);border-radius:8px;
+    font-size:14px;font-family:inherit;background:#fff;color:var(--ink);
+  }
+  input:focus,select:focus{outline:2px solid var(--blue);outline-offset:1px;border-color:var(--blue);}
+  input:invalid:focus{outline-color:var(--critical);}
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:0 20px;}
+  .date-time-row{display:flex;gap:8px;}
+  .date-time-row input{flex:1;min-width:0;}
+  @media(max-width:640px){.grid-2{grid-template-columns:1fr;}}
+
+  .radio-row,.toggle-row{display:flex;align-items:center;gap:8px;font-size:14.5px;margin-bottom:10px;cursor:pointer;}
+  .radio-row input,.toggle-row input{width:auto;accent-color:var(--blue);}
+
+  .segmented{display:inline-flex;border:1px solid var(--gridline);border-radius:999px;padding:3px;margin-bottom:18px;}
+  .seg-btn{border:none;background:none;padding:8px 18px;border-radius:999px;font-size:13.5px;font-weight:600;color:var(--ink-secondary);cursor:pointer;}
+  .seg-btn.active{background:var(--blue);color:#fff;}
+
+  .upload-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:8px;}
+  @media(max-width:640px){.upload-grid{grid-template-columns:1fr;}}
+  .upload-card{
+    border:2px dashed var(--gridline);border-radius:10px;padding:16px;text-align:center;
+    position:relative;background:#fbfbfa;
+  }
+  .upload-card.has-file{border-style:solid;border-color:var(--good);background:var(--good-pale);}
+  .upload-card .up-title{font-weight:600;font-size:13.5px;display:block;margin-bottom:4px;}
+  .upload-card .up-sub{color:var(--muted);font-size:12px;display:block;margin-bottom:10px;}
+  .upload-card input[type=file]{width:100%;font-size:12.5px;}
+  .upload-card .up-status{display:block;margin-top:8px;font-size:12.5px;color:var(--good);font-weight:600;}
+
+  .btn-add{
+    background:#fff;border:1.5px dashed var(--blue);color:var(--blue-dark);
+    padding:10px 16px;border-radius:8px;font-size:13.5px;font-weight:700;cursor:pointer;
+  }
+  .btn-add:hover{background:var(--blue-pale);}
+
+  .crew-card,.stop-form-card{
+    border:1px solid var(--gridline);border-radius:10px;padding:16px;margin-bottom:14px;position:relative;background:#fbfbfa;
+  }
+  .crew-card h4{margin:0 0 12px;font-size:14px;color:var(--blue-dark);}
+  .remove-btn{
+    position:absolute;top:10px;right:10px;background:none;border:none;color:var(--critical);
+    font-size:15px;cursor:pointer;width:26px;height:26px;border-radius:50%;
+  }
+  .remove-btn:hover{background:#fbe6e6;}
+  .remove-btn.small{position:static;margin-top:4px;font-size:12px;text-decoration:underline;width:auto;height:auto;}
+  .muted{color:var(--muted);font-size:13px;}
+
+  /* Voyage timeline */
+  .voyage-help{
+    background:var(--violet-pale);border-radius:10px;padding:14px 16px;font-size:13.5px;color:var(--ink-secondary);margin-bottom:18px;
+  }
+  .voyage-help .legend-row{display:flex;gap:20px;margin-top:10px;flex-wrap:wrap;}
+  .legend-item{display:flex;align-items:center;gap:6px;font-size:12.5px;}
+  .legend-dot{width:14px;height:14px;border-radius:50%;display:inline-block;}
+
+  .timeline-section{margin-top:26px;}
+  .timeline-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px;}
+  .timeline-header h3{margin:0;}
+  .timeline-legend{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:14px;}
+
+  .timeline-wrap{overflow-x:auto;padding:10px 4px 18px;}
+  .timeline{display:flex;align-items:flex-start;position:relative;min-width:max-content;padding:20px 10px 0;}
+  .timeline::before{
+    content:"";position:absolute;top:38px;left:30px;right:30px;height:2px;background:var(--baseline);z-index:0;
+  }
+  .timeline-node{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;width:150px;flex-shrink:0;}
+  .node-icon{
+    width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    color:#fff;font-weight:800;font-size:13px;border:3px solid var(--surface);box-shadow:0 0 0 1px var(--border);
+  }
+  .node-depart .node-icon{background:var(--blue);}
+  .node-arrivee .node-icon{background:var(--good);}
+  .node-escale .node-icon{background:var(--violet);}
+  .node-mouillage .node-icon{background:var(--orange);}
+  .node-card{
+    margin-top:10px;background:#fff;border:1px solid var(--gridline);border-radius:10px;padding:10px 12px;
+    text-align:center;width:100%;min-height:88px;
+  }
+  .node-type-label{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:700;margin-bottom:3px;}
+  .node-card strong{display:block;font-size:13px;word-break:break-word;}
+  .node-date{display:block;font-size:11.5px;color:var(--ink-secondary);margin-top:3px;}
+
+  .stop-form-card{background:var(--blue-pale);border-color:var(--blue);margin-top:16px;}
+  .stop-form-actions{display:flex;gap:10px;margin-top:8px;}
+
+  .summary-section{border:1px solid var(--gridline);border-radius:10px;padding:16px 18px;margin-bottom:16px;}
+  .summary-section h3{margin-top:0;display:flex;justify-content:space-between;align-items:center;font-size:15px;}
+  .summary-row{display:flex;font-size:13.5px;margin-bottom:6px;gap:6px;}
+  .summary-row .lbl{color:var(--muted);min-width:180px;flex-shrink:0;}
+  .summary-warning{color:var(--critical);font-weight:600;}
+  .edit-link{font-size:12px;font-weight:600;color:var(--blue-dark);background:none;border:none;cursor:pointer;text-decoration:underline;}
+
+  .confirmation{
+    background:var(--good-pale);border:1px solid var(--good);border-radius:10px;padding:20px;text-align:center;margin-top:20px;
+  }
+  .confirmation strong{color:var(--good);font-size:16px;}
+
+  /* Footer nav */
+  .form-nav{
+    position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--border);
+    padding:14px 24px;display:flex;align-items:center;justify-content:space-between;
+    box-shadow:0 -2px 8px rgba(11,11,11,0.05);
+  }
+  .btn-secondary,.btn-primary{
+    padding:11px 22px;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;border:1.5px solid transparent;
+  }
+  .btn-secondary{background:#fff;border-color:var(--gridline);color:var(--ink-secondary);}
+  .btn-secondary:disabled{opacity:0.4;cursor:not-allowed;}
+  .btn-primary{background:var(--blue);color:#fff;}
+  .btn-primary:hover{background:var(--blue-dark);}
+  .btn-primary.large{padding:14px 30px;font-size:15px;width:100%;margin-top:10px;}
+  .btn-primary:disabled{opacity:.5;cursor:not-allowed;}
+  .progress-text{font-size:12.5px;color:var(--muted);}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ============ ÉCRAN D'ACCUEIL ============ -->
+  <div id="screen-landing" class="screen">
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="brand"><span class="brand-icon">⚓</span><span>Déclaration d'entrée au port de plaisance</span></div>
+      </div>
+    </header>
+    <div style="max-width:600px;margin:60px auto;padding:0 20px;text-align:center;">
+      <h1 style="font-size:24px;margin-bottom:10px;">Bienvenue</h1>
+      <p style="color:var(--ink-secondary);font-size:14.5px;">Cette démarche est requise en application du décret n° 2026-753 du 8 août 2026 (article R.232-24 du code de la sécurité intérieure) pour tout navire de plaisance s'amarrant dans un port qui n'est pas son port d'attache.</p>
+      <div style="display:flex;flex-direction:column;gap:14px;margin-top:34px;align-items:stretch;">
+        <button type="button" class="btn-primary large" id="navNewDeclaration">📝 Déposer une nouvelle déclaration</button>
+        <button type="button" class="btn-secondary" style="padding:14px 22px;" id="navLookup">🔍 Modifier une déclaration existante</button>
+      </div>
+      <hr style="margin:34px 0 20px;border:none;border-top:1px solid var(--gridline);">
+      <button type="button" class="link-btn" id="navBackoffice">🔑 Espace autorité portuaire (back-office)</button>
+    </div>
+  </div>
+
+  <!-- ============ ÉCRAN RECHERCHE / MODIFICATION PAR LE DÉCLARANT ============ -->
+  <div id="screen-lookup" class="screen" hidden>
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="brand"><span class="brand-icon">⚓</span><span>Déclaration d'entrée au port de plaisance</span></div>
+        <button type="button" class="legal-badge" id="btnBackToLandingFromLookup">🏠 Accueil</button>
+      </div>
+    </header>
+    <div class="form-container" style="max-width:560px;margin:30px auto;">
+      <h2>Modifier une déclaration existante</h2>
+      <p class="step-help">Indiquez le numéro de la déclaration que vous souhaitez retrouver ou modifier.</p>
+      <div class="field"><label for="lookupNumero">Numéro de déclaration</label><input type="text" id="lookupNumero" placeholder="Ex. DECL-2026-7KX2N9"></div>
+      <button type="button" class="btn-primary" id="btnLookup">Rechercher</button>
+      <p class="muted" id="lookupError" style="color:var(--critical);display:none;margin-top:12px;">Aucune déclaration trouvée avec ce numéro.</p>
+      <div id="lookupResult" hidden style="margin-top:22px;">
+        <div class="summary-section">
+          <h3 id="lookupResultTitle"></h3>
+          <div id="lookupResultBody"></div>
+          <button type="button" class="btn-primary" id="btnAmend" style="margin-top:14px;">Modifier cette déclaration</button>
+          <p class="muted" style="margin-top:10px;">Cette action créera une <strong>nouvelle déclaration</strong> qui complète la précédente (le numéro d'origine est conservé en référence). Les documents déjà déposés restent conservés ; la déclaration d'origine n'est ni supprimée ni modifiée.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ ÉCRAN CONNEXION BACK-OFFICE ============ -->
+  <div id="screen-backoffice-login" class="screen" hidden>
+    <header class="app-header" style="background:linear-gradient(135deg,#184f95,#2a78d6);">
+      <div class="header-inner">
+        <div class="brand"><span class="brand-icon">🔑</span><span>Espace autorité portuaire</span></div>
+        <button type="button" class="legal-badge" id="btnBackToLandingFromBackofficeLogin">🏠 Accueil</button>
+      </div>
+    </header>
+    <div class="form-container" style="max-width:420px;margin:60px auto;text-align:center;">
+      <h2>Accès réservé</h2>
+      <p class="step-help">Cet espace est réservé aux agents habilités de l'autorité portuaire. Démonstration — dans une version réelle, l'accès reposerait sur une authentification nominative côté serveur, pas sur un mot de passe partagé.</p>
+      <div class="field" style="text-align:left;">
+        <label for="backofficeLoginPassword">Mot de passe</label>
+        <input type="password" id="backofficeLoginPassword" placeholder="Mot de passe">
+      </div>
+      <p class="muted" id="backofficeLoginError" style="color:var(--critical);display:none;">Mot de passe incorrect.</p>
+      <button type="button" class="btn-primary large" id="btnBackofficeLogin">Se connecter</button>
+    </div>
+  </div>
+
+  <!-- ============ ÉCRAN BACK-OFFICE (AUTORITÉ PORTUAIRE) ============ -->
+  <div id="screen-backoffice" class="screen" hidden>
+    <header class="app-header" style="background:linear-gradient(135deg,#184f95,#2a78d6);">
+      <div class="header-inner">
+        <div class="brand"><span class="brand-icon">🔑</span><span>Espace autorité portuaire</span></div>
+        <button type="button" class="legal-badge" id="btnBackToLandingFromBackoffice">🏠 Accueil</button>
+      </div>
+    </header>
+    <div class="form-container" style="margin:30px 16px;">
+      <h2>Déclarations reçues</h2>
+      <p class="step-help">Démonstration — accès réservé, dans une version réelle, aux agents de l'autorité portuaire individuellement désignés et habilités (art. R.232-24-V).</p>
+      <div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;font-size:13.5px;min-width:600px;">
+          <thead>
+            <tr style="text-align:left;border-bottom:2px solid var(--gridline);">
+              <th style="padding:8px;">N° déclaration</th><th>Navire</th><th>Déclarant</th><th>Départ</th><th>Dossier</th><th>Vérification</th><th></th>
+            </tr>
+          </thead>
+          <tbody id="backofficeTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ ÉCRAN VÉRIFICATION / VALIDATION (AUTORITÉ PORTUAIRE) ============ -->
+  <div id="screen-review" class="screen" hidden>
+    <header class="app-header" style="background:linear-gradient(135deg,#184f95,#2a78d6);">
+      <div class="header-inner">
+        <div class="brand"><span class="brand-icon">🔎</span><span>Vérification de déclaration</span></div>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="legal-badge" id="btnBackToBackofficeFromReview">📋 Liste</button>
+          <button type="button" class="legal-badge" id="btnBackToLandingFromReview">🏠 Accueil</button>
+        </div>
+      </div>
+    </header>
+    <div class="form-container" style="margin:30px 16px;" id="reviewBody"></div>
+  </div>
+
+  <!-- ============ ÉCRAN ASSISTANT (NOUVELLE / MODIFICATION / ÉDITION) ============ -->
+  <div id="screen-wizard" class="screen" hidden>
+
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand"><span class="brand-icon">⚓</span><span>Déclaration d'entrée au port de plaisance</span></div>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="legal-badge" id="btnBackToLandingFromWizard">🏠 Accueil</button>
+        <button type="button" class="legal-badge" id="toggleLegalBadge">ℹ️ Base légale</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="legal-banner" id="legalBanner" hidden>
+    <p>Cette déclaration est collectée par l'autorité portuaire en application de l'<strong>article L.232-9 du code de la sécurité intérieure</strong> et du <strong>décret n° 2026-753 du 8 août 2026</strong>. Elle permet d'identifier votre navire, son propriétaire, les personnes à bord et l'itinéraire du voyage, à des fins de prévention du terrorisme, de la criminalité organisée et de la contrebande. <button type="button" class="link-btn" id="toggleLegalDetail">En savoir plus sur la conservation des données et vos droits</button></p>
+    <div class="legal-detail" id="legalDetail" hidden>
+      <ul>
+        <li>Les données d'identification (navire, propriétaire, personnes à bord, itinéraire) sont conservées <strong>2 ans</strong> à compter de leur collecte.</li>
+        <li>Les journaux de consultation/communication de ces données sont conservés <strong>3 ans</strong>.</li>
+        <li>Ont accès à ces données les agents habilités de l'autorité portuaire ; peuvent en être destinataires la police, la gendarmerie, les douanes et l'Office national anti-fraude, pour les besoins de leurs missions.</li>
+        <li>Vous disposez d'un droit d'accès, de rectification et de limitation, à exercer auprès de l'autorité portuaire responsable du traitement (ces droits peuvent être restreints dans les cas prévus par l'article 23 du RGPD ; en cas de restriction, ils s'exercent auprès de la CNIL). Le droit d'opposition ne s'applique pas à ce traitement.</li>
+        <li>Une pièce d'identité pourra vous être demandée pour vérifier les données déclarées, conformément à l'arrêté pris pour l'application de l'article L.2241-10 du code des transports.</li>
+      </ul>
+    </div>
+  </div>
+
+  <nav class="stepper" aria-label="Étapes de la déclaration">
+    <ol id="stepperList">
+      <li class="step active" data-step="1"><span class="step-circle">1</span><span class="step-label">Réservation</span></li>
+      <li class="step" data-step="2"><span class="step-circle">2</span><span class="step-label">Navire</span></li>
+      <li class="step" data-step="3"><span class="step-circle">3</span><span class="step-label">Propriétaire</span></li>
+      <li class="step" data-step="4"><span class="step-circle">4</span><span class="step-label">Équipage</span></li>
+      <li class="step" data-step="5"><span class="step-circle">5</span><span class="step-label">Voyage</span></li>
+      <li class="step" data-step="6"><span class="step-circle">6</span><span class="step-label">Récapitulatif</span></li>
+    </ol>
+  </nav>
+
+  <main class="form-container">
+    <form id="wizardForm" novalidate>
+
+      <div class="mode-banner" id="wizardModeBanner" hidden></div>
+
+      <!-- STEP 1 : RESERVATION -->
+      <section class="step-panel" data-step-panel="1">
+        <h2>Réservation</h2>
+        <p class="step-help">Si vous avez réservé votre place au port, indiquez le numéro de réservation. Sinon, laissez cette étape sans numéro.</p>
+        <label class="radio-row"><input type="radio" name="hasReservation" id="resNo" checked> Je n'ai pas de numéro de réservation</label>
+        <label class="radio-row"><input type="radio" name="hasReservation" id="resYes"> J'ai un numéro de réservation</label>
+        <div class="field" id="reservationField" hidden style="margin-top:14px;">
+          <label for="reservationNumber">Numéro de réservation</label>
+          <input type="text" id="reservationNumber" placeholder="Ex. RES-2026-00123">
+        </div>
+      </section>
+
+      <!-- STEP 2 : NAVIRE + DOCUMENTS -->
+      <section class="step-panel" data-step-panel="2" hidden>
+        <h2>Le navire</h2>
+        <p class="step-help">Informations d'identification du navire (article R.232-24-IV-1° du code de la sécurité intérieure).</p>
+        <div class="grid-2">
+          <div class="field"><label for="navNumId">Numéro d'identification du navire *</label><input type="text" id="navNumId" required></div>
+          <div class="field"><label for="navNom">Nom du navire *</label><input type="text" id="navNom" required></div>
+          <div class="field"><label for="navPavillon">Pavillon *</label><input type="text" id="navPavillon" required></div>
+          <div class="field"><label for="navPort">Port d'enregistrement (port d'attache) *</label><input type="text" id="navPort" required></div>
+          <div class="field"><label for="navMmsi">Identifiant MMSI / indicatif d'appel <span class="hint">(si équipé)</span></label><input type="text" id="navMmsi"></div>
+          <div class="field"><label for="navLongueur">Longueur (mètres) *</label><input type="number" step="0.1" min="0" id="navLongueur" required></div>
+          <div class="field"><label for="navMarque">Marque *</label><input type="text" id="navMarque" required></div>
+          <div class="field"><label for="navModele">Modèle *</label><input type="text" id="navModele" required></div>
+          <div class="field"><label for="navAnneeEau">Année de mise à l'eau *</label><input type="number" min="1900" max="2100" id="navAnneeEau" required></div>
+          <div class="field"><label for="navAnneeConstruction">Année de construction *</label><input type="number" min="1900" max="2100" id="navAnneeConstruction" required></div>
+        </div>
+
+        <h3>Documents du navire</h3>
+        <div class="upload-grid">
+          <div class="upload-card" id="cardPapiers">
+            <span class="up-title">Papiers du navire *</span>
+            <span class="up-sub">Acte de francisation / carte de circulation</span>
+            <input type="file" id="upPapiers" accept=".pdf,.jpg,.jpeg,.png" required>
+            <span class="up-status" id="statusPapiers" hidden></span>
+          </div>
+          <div class="upload-card" id="cardAssurance">
+            <span class="up-title">Attestation d'assurance *</span>
+            <span class="up-sub">En cours de validité</span>
+            <input type="file" id="upAssurance" accept=".pdf,.jpg,.jpeg,.png" required>
+            <span class="up-status" id="statusAssurance" hidden></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 3 : PROPRIETAIRE / CHEF DE BORD -->
+      <section class="step-panel" data-step-panel="3" hidden>
+        <h2>Propriétaire du navire</h2>
+        <p class="step-help">Article R.232-24-IV-2°/2°bis du code de la sécurité intérieure.</p>
+        <div class="segmented" id="ownerTypeSeg">
+          <button type="button" class="seg-btn active" data-value="physique">Personne physique</button>
+          <button type="button" class="seg-btn" data-value="morale">Personne morale</button>
+        </div>
+
+        <div id="ownerPhysiqueFields">
+          <div class="grid-2">
+            <div class="field"><label for="ownNom">Nom *</label><input type="text" id="ownNom" required></div>
+            <div class="field"><label for="ownNomUsage">Nom d'usage <span class="hint">(le cas échéant)</span></label><input type="text" id="ownNomUsage"></div>
+            <div class="field"><label for="ownPrenom">Prénom *</label><input type="text" id="ownPrenom" required></div>
+            <div class="field"><label for="ownNaissanceDate">Date de naissance *</label><input type="date" id="ownNaissanceDate" required></div>
+            <div class="field"><label for="ownNaissanceLieu">Lieu de naissance *</label><input type="text" id="ownNaissanceLieu" required></div>
+            <div class="field"><label for="ownNationalite">Nationalité *</label><input type="text" id="ownNationalite" required></div>
+            <div class="field"><label for="ownEmail">Adresse mél *</label><input type="email" id="ownEmail" required></div>
+            <div class="field"><label for="ownTel">Téléphone *</label><input type="tel" id="ownTel" required></div>
+            <div class="field"><label for="ownDocType">Type de document d'identité présenté</label>
+              <select id="ownDocType"><option value="">— Sélectionner —</option><option>Carte nationale d'identité</option><option>Passeport</option><option>Titre de séjour</option><option>Permis de conduire</option></select>
+            </div>
+            <div class="field"><label for="ownDocNumero">Numéro du document</label><input type="text" id="ownDocNumero"></div>
+          </div>
+        </div>
+
+        <div id="ownerMoraleFields" hidden>
+          <div class="grid-2">
+            <div class="field"><label for="ownSociete">Nom de la société *</label><input type="text" id="ownSociete"></div>
+            <div class="field"><label for="ownSocieteNationalite">Nationalité *</label><input type="text" id="ownSocieteNationalite"></div>
+            <div class="field"><label for="ownSiret">SIRET / SIREN <span class="hint">(le cas échéant)</span></label><input type="text" id="ownSiret"></div>
+          </div>
+        </div>
+
+        <div class="upload-card" style="max-width:420px;">
+          <span class="up-title">Carte d'identité du propriétaire *</span>
+          <span class="up-sub">CNI, passeport ou titre de séjour en cours de validité</span>
+          <input type="file" id="upOwnerId" accept=".pdf,.jpg,.jpeg,.png" required>
+          <span class="up-status" id="statusOwnerId" hidden></span>
+        </div>
+
+        <hr style="margin:26px 0;border:none;border-top:1px solid var(--gridline);">
+
+        <label class="toggle-row"><input type="checkbox" id="chefDeBordToggle"> Le chef de bord est différent du propriétaire</label>
+
+        <div id="chefDeBordSection" hidden>
+          <h3>Chef de bord</h3>
+          <div class="grid-2">
+            <div class="field"><label for="cdbNom">Nom *</label><input type="text" id="cdbNom"></div>
+            <div class="field"><label for="cdbNomUsage">Nom d'usage <span class="hint">(le cas échéant)</span></label><input type="text" id="cdbNomUsage"></div>
+            <div class="field"><label for="cdbPrenom">Prénom *</label><input type="text" id="cdbPrenom"></div>
+            <div class="field"><label for="cdbNaissanceDate">Date de naissance *</label><input type="date" id="cdbNaissanceDate"></div>
+            <div class="field"><label for="cdbNaissanceLieu">Lieu de naissance *</label><input type="text" id="cdbNaissanceLieu"></div>
+            <div class="field"><label for="cdbNationalite">Nationalité *</label><input type="text" id="cdbNationalite"></div>
+            <div class="field"><label for="cdbEmail">Adresse mél *</label><input type="email" id="cdbEmail"></div>
+            <div class="field"><label for="cdbTel">Téléphone *</label><input type="tel" id="cdbTel"></div>
+            <div class="field"><label for="cdbDocType">Type de document d'identité présenté</label>
+              <select id="cdbDocType"><option value="">— Sélectionner —</option><option>Carte nationale d'identité</option><option>Passeport</option><option>Titre de séjour</option><option>Permis de conduire</option></select>
+            </div>
+            <div class="field"><label for="cdbDocNumero">Numéro du document</label><input type="text" id="cdbDocNumero"></div>
+          </div>
+          <div class="upload-card" style="max-width:420px;">
+            <span class="up-title">Carte d'identité du chef de bord *</span>
+            <input type="file" id="upCdbId" accept=".pdf,.jpg,.jpeg,.png">
+            <span class="up-status" id="statusCdbId" hidden></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 4 : EQUIPAGE -->
+      <section class="step-panel" data-step-panel="4" hidden>
+        <h2>Équipage</h2>
+        <p class="step-help">Ajoutez chaque personne à bord, hors propriétaire et chef de bord (article R.232-24-IV-3°).</p>
+        <div id="crewList"></div>
+        <button type="button" class="btn-add" id="btnAddCrew">+ Ajouter un équipier</button>
+        <p class="muted" id="crewCount" style="margin-top:12px;">0 équipier(s) ajouté(s)</p>
+      </section>
+
+      <!-- STEP 5 : VOYAGE -->
+      <section class="step-panel" data-step-panel="5" hidden>
+        <h2>Voyage</h2>
+        <p class="step-help">Renseignez le début et la fin de votre voyage, puis ajoutez vos mouillages ou escales intermédiaires. <button type="button" class="link-btn" id="toggleVoyageHelp">Quelle différence entre escale et mouillage ?</button></p>
+        <div class="voyage-help" id="voyageHelp" hidden>
+          <strong>⚓ Mouillage</strong> : arrêt sur ancre, en dehors d'un port, sans infrastructure portuaire.<br>
+          <strong>🚢 Escale</strong> : arrêt dans un port ou une marina, avec formalités portuaires.
+          <div class="legend-row">
+            <span class="legend-item"><span class="legend-dot" style="background:var(--blue);"></span>Départ</span>
+            <span class="legend-item"><span class="legend-dot" style="background:var(--violet);"></span>Escale</span>
+            <span class="legend-item"><span class="legend-dot" style="background:var(--orange);"></span>Mouillage</span>
+            <span class="legend-item"><span class="legend-dot" style="background:var(--good);"></span>Arrivée</span>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field"><label for="voyDepartLieu">Port / point de départ du voyage *</label><input type="text" id="voyDepartLieu" required></div>
+          <div class="field"><label for="voyDepartDate">Date et heure de départ du voyage *</label>
+            <div class="date-time-row">
+              <input type="date" id="voyDepartDate" required aria-label="Date de départ du voyage">
+              <input type="time" id="voyDepartHeure" aria-label="Heure de départ du voyage">
+            </div>
+          </div>
+          <div class="field"><label for="voyArriveeLieu">Port / point de destination finale *</label><input type="text" id="voyArriveeLieu" required></div>
+          <div class="field"><label for="voyArriveeDate">Date et heure de fin du voyage *</label>
+            <div class="date-time-row">
+              <input type="date" id="voyArriveeDate" required aria-label="Date de fin du voyage">
+              <input type="time" id="voyArriveeHeure" aria-label="Heure de fin du voyage">
+            </div>
+          </div>
+        </div>
+
+        <div class="timeline-section">
+          <div class="timeline-header">
+            <h3>Itinéraire</h3>
+            <button type="button" class="btn-add" id="btnAddStop">+ Ajouter un mouillage / une escale</button>
+          </div>
+          <div class="timeline-wrap">
+            <div class="timeline" id="timeline"></div>
+          </div>
+
+          <div class="stop-form-card" id="addStopForm" hidden>
+            <h4 style="margin:0 0 12px;">Nouvelle étape intermédiaire</h4>
+            <div class="segmented" id="stopTypeSeg">
+              <button type="button" class="seg-btn active" data-value="escale">Escale (port)</button>
+              <button type="button" class="seg-btn" data-value="mouillage">Mouillage</button>
+            </div>
+            <div class="grid-2">
+              <div class="field"><label for="stopLieu">Lieu *</label><input type="text" id="stopLieu"></div>
+              <div class="field"></div>
+              <div class="field"><label for="stopDateArrivee">Date d'arrivée *</label><input type="date" id="stopDateArrivee"></div>
+              <div class="field"><label for="stopHeureArrivee">Heure d'arrivée</label><input type="time" id="stopHeureArrivee"></div>
+              <div class="field"><label for="stopDateDepart">Date de départ <span class="hint">(si différente)</span></label><input type="date" id="stopDateDepart"></div>
+              <div class="field"><label for="stopHeureDepart">Heure de départ</label><input type="time" id="stopHeureDepart"></div>
+            </div>
+            <div class="stop-form-actions">
+              <button type="button" class="btn-primary" id="btnConfirmStop">Ajouter cette étape</button>
+              <button type="button" class="btn-secondary" id="btnCancelStop">Annuler</button>
+            </div>
+            <p class="muted" id="stopFormError" style="color:var(--critical);display:none;">Merci d'indiquer au moins le lieu et la date d'arrivée.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 6 : RECAPITULATIF -->
+      <section class="step-panel" data-step-panel="6" hidden>
+        <h2>Récapitulatif</h2>
+        <p class="step-help">Vérifiez vos informations avant l'envoi. Vous pouvez revenir en arrière pour corriger une étape.</p>
+        <div id="summaryContent"></div>
+
+        <div class="legal-banner" style="margin:0 0 20px;border-radius:10px;">
+          <p>En envoyant cette déclaration, vous confirmez l'exactitude des informations fournies. Ces données seront conservées 2 ans par l'autorité portuaire et pourront être transmises à la police, la gendarmerie ou aux douanes en cas de doute. Vous pouvez exercer vos droits d'accès, de rectification et de limitation auprès de l'autorité portuaire.</p>
+        </div>
+
+        <button type="button" class="btn-primary large" id="btnSubmit">Envoyer ma déclaration</button>
+        <div class="confirmation" id="confirmationBox" hidden>
+          <strong>✅ Déclaration envoyée avec succès</strong>
+          <p style="margin:8px 0 0;">Un accusé de réception vous sera transmis par courriel. (Écran de démonstration — aucune donnée n'est réellement transmise.)</p>
+        </div>
+      </section>
+
+    </form>
+  </main>
+
+  <div class="form-nav">
+    <button type="button" class="btn-secondary" id="btnPrev">← Précédent</button>
+    <span class="progress-text" id="progressText">Étape 1 sur 6</span>
+    <button type="button" class="btn-primary" id="btnNext">Suivant →</button>
+  </div>
+
+  </div>
+  <!-- /screen-wizard -->
+
+</div>
+
+<script>
+(function(){
+  var currentStep = 1;
+  var TOTAL_STEPS = 6;
+  var crewArray = [];
+  var crewIdCounter = 1;
+  var stopsArray = [];
+  var stopIdCounter = 1;
+  var ownerType = 'physique';
+  var stopType = 'escale';
+
+  /* ---------- Écrans / déclarations (démonstration back-office) ---------- */
+  var wizardMode = 'new'; // 'new' | 'amend' | 'edit'
+  var wizardTargetNumero = null;
+  var declarationCounter = 1;
+  var currentFileNames = { papiers:'', papiersUrl:'', assurance:'', assuranceUrl:'', ownerId:'', ownerIdUrl:'', cdbId:'', cdbIdUrl:'' };
+  var reviewNumero = null;
+  var reviewData = null;
+  var reviewStatuses = {};
+  var declarationsStore = {};
+  declarationsStore['DECL-2026-7KX2N9'] = {
+    numero: 'DECL-2026-7KX2N9',
+    amendsNumero: null,
+    amendedByNumero: null,
+    submittedAt: '10/08/2026',
+    data: {
+      hasReservation: false,
+      reservationNumber: '',
+      navire: { numId:'FR998877', nom:'Sirène Bleue', pavillon:'France', port:'La Ciotat', mmsi:'', longueur:'9.2', marque:'Jeanneau', modele:'Sun Odyssey 349', anneeEau:'2018', anneeConstruction:'2017', fichierPapiers:'papiers_sirene_bleue.pdf', fichierPapiersUrl:'', fichierAssurance:'assurance_sirene_bleue.pdf', fichierAssuranceUrl:'' },
+      ownerType: 'physique',
+      ownerPhysique: { nom:'Lemoine', nomUsage:'', prenom:'Claire', naissanceDate:'1975-03-12', naissanceLieu:'Toulon', nationalite:'Française', email:'claire.lemoine@example.com', tel:'0611223344', docType:"Carte nationale d'identité", docNumero:'123456789' },
+      ownerMorale: { societe:'', nationalite:'', siret:'' },
+      ownerFichierId: 'cni_claire_lemoine.pdf',
+      ownerFichierIdUrl: '',
+      chefDeBordDiff: false,
+      chefDeBord: { nom:'', nomUsage:'', prenom:'', naissanceDate:'', naissanceLieu:'', nationalite:'', email:'', tel:'', docType:'', docNumero:'', fichierId:'', fichierIdUrl:'' },
+      equipage: [],
+      voyage: { departLieu:'La Ciotat', departDate:'2026-08-10', departHeure:'09:00', arriveeLieu:'Saint-Tropez', arriveeDate:'2026-08-15', arriveeHeure:'18:00' },
+      stops: []
+    }
+  };
+
+  var stepPanels = document.querySelectorAll('.step-panel');
+  var stepperItems = document.querySelectorAll('.step');
+  var btnPrev = document.getElementById('btnPrev');
+  var btnNext = document.getElementById('btnNext');
+  var progressText = document.getElementById('progressText');
+
+  function q(id){ return document.getElementById(id); }
+
+  /* ---------- Écrans ---------- */
+  function showScreen(name){
+    ['landing','lookup','backoffice-login','backoffice','wizard','review'].forEach(function(s){
+      q('screen-' + s).hidden = (s !== name);
+    });
+    window.scrollTo(0, 0);
+  }
+
+  /* Mot de passe de démonstration pour l'espace autorité portuaire.
+     ⚠️ Ceci est une protection côté client, visible dans le code source par quiconque ouvre les outils
+     de développement : elle décourage un accès occasionnel mais n'est PAS une sécurité réelle.
+     Une vraie authentification (compte nominatif, vérification côté serveur) est indispensable avant
+     toute mise en production. Change cette valeur avant de déployer la maquette. */
+  var BACKOFFICE_PASSWORD = 'CIOTAT-PORT-2026';
+  var backofficeUnlocked = false;
+
+  q('navNewDeclaration').addEventListener('click', function(){
+    resetWizard();
+    showScreen('wizard');
+    goToStep(1);
+  });
+  q('navLookup').addEventListener('click', function(){
+    q('lookupNumero').value = '';
+    q('lookupError').style.display = 'none';
+    q('lookupResult').hidden = true;
+    showScreen('lookup');
+  });
+  q('navBackoffice').addEventListener('click', function(){
+    if(backofficeUnlocked){
+      renderBackofficeTable();
+      showScreen('backoffice');
+    } else {
+      q('backofficeLoginPassword').value = '';
+      q('backofficeLoginError').style.display = 'none';
+      showScreen('backoffice-login');
+    }
+  });
+  function attemptBackofficeLogin(){
+    if(q('backofficeLoginPassword').value === BACKOFFICE_PASSWORD){
+      backofficeUnlocked = true;
+      renderBackofficeTable();
+      showScreen('backoffice');
+    } else {
+      q('backofficeLoginError').style.display = 'block';
+    }
+  }
+  q('btnBackofficeLogin').addEventListener('click', attemptBackofficeLogin);
+  q('backofficeLoginPassword').addEventListener('keydown', function(e){
+    if(e.key === 'Enter') attemptBackofficeLogin();
+  });
+  q('btnBackToLandingFromBackofficeLogin').addEventListener('click', function(){ showScreen('landing'); });
+  q('btnBackToLandingFromLookup').addEventListener('click', function(){ showScreen('landing'); });
+  q('btnBackToLandingFromBackoffice').addEventListener('click', function(){ showScreen('landing'); });
+  q('btnBackToLandingFromWizard').addEventListener('click', function(){ showScreen('landing'); });
+  q('btnBackToLandingFromReview').addEventListener('click', function(){ showScreen('landing'); });
+  q('btnBackToBackofficeFromReview').addEventListener('click', function(){ renderBackofficeTable(); showScreen('backoffice'); });
+
+  /* ---------- Recherche déclarant ---------- */
+  q('btnLookup').addEventListener('click', function(){
+    var numero = q('lookupNumero').value.trim().toUpperCase();
+    var rec = declarationsStore[numero];
+    if(!rec){
+      q('lookupError').style.display = 'block';
+      q('lookupResult').hidden = true;
+      return;
+    }
+    q('lookupError').style.display = 'none';
+    q('lookupResult').hidden = false;
+    var d = rec.data;
+    var ownerName = d.ownerType === 'physique' ? ((d.ownerPhysique.nom||'?') + ' ' + (d.ownerPhysique.prenom||'')) : (d.ownerMorale.societe || '?');
+    q('lookupResultTitle').textContent = 'Déclaration ' + numero;
+    var extra = '';
+    if(rec.amendsNumero) extra += '<div class="summary-row"><span class="lbl">Modifie la déclaration</span><span>' + rec.amendsNumero + '</span></div>';
+    if(rec.amendedByNumero) extra += '<div class="summary-row"><span class="lbl summary-warning">Déjà modifiée par</span><span class="summary-warning">' + rec.amendedByNumero + '</span></div>';
+    extra += '<div class="summary-row"><span class="lbl">Vérification</span><span>' + verificationLabel(rec) + '</span></div>';
+    if(rec.review && rec.review.overall === 'rejected'){
+      var motifsList = Object.keys(rec.review.entities || {}).filter(function(k){ return rec.review.entities[k].status === 'rejected'; })
+        .map(function(k){ return rec.review.entities[k].motif || 'motif non précisé'; });
+      if(motifsList.length) extra += '<div class="summary-row"><span class="lbl summary-warning">Motifs du refus</span><span class="summary-warning">' + motifsList.join(' ; ') + '</span></div>';
+    }
+    q('lookupResultBody').innerHTML =
+      '<div class="summary-row"><span class="lbl">Navire</span><span>' + (d.navire.nom || '?') + '</span></div>' +
+      '<div class="summary-row"><span class="lbl">Déclarant</span><span>' + ownerName + '</span></div>' +
+      '<div class="summary-row"><span class="lbl">Départ</span><span>' + (d.voyage.departLieu || '?') + ' le ' + formatDateFR(d.voyage.departDate) + '</span></div>' +
+      extra;
+    q('btnAmend').dataset.numero = numero;
+  });
+  q('btnAmend').addEventListener('click', function(){
+    var numero = this.dataset.numero;
+    var rec = declarationsStore[numero];
+    if(!rec) return;
+    resetWizard();
+    populateWizardFromData(rec.data);
+    wizardMode = 'amend';
+    wizardTargetNumero = numero;
+    updateWizardModeBanner();
+    showScreen('wizard');
+    goToStep(1);
+  });
+
+  /* ---------- Back-office (autorité portuaire) ---------- */
+  function verificationLabel(rec){
+    if(!rec.review) return '⏳ Non vérifiée';
+    if(rec.review.overall === 'accepted') return '✅ Acceptée';
+    if(rec.review.overall === 'rejected') return '⛔ Refusée';
+    return '🔶 Vérification partielle';
+  }
+
+  function renderBackofficeTable(){
+    var numeros = Object.keys(declarationsStore).sort();
+    var rowsHTML = numeros.map(function(numero){
+      var rec = declarationsStore[numero];
+      var d = rec.data;
+      var ownerName = d.ownerType === 'physique' ? ((d.ownerPhysique.nom||'?') + ' ' + (d.ownerPhysique.prenom||'')) : (d.ownerMorale.societe || '?');
+      var statut = 'Active';
+      if(rec.amendedByNumero) statut = 'Amendée → ' + rec.amendedByNumero;
+      else if(rec.amendsNumero) statut = 'Modifie ' + rec.amendsNumero;
+      return '<tr style="border-bottom:1px solid var(--gridline);">' +
+        '<td style="padding:8px;">' + numero + '</td>' +
+        '<td>' + (d.navire.nom || '?') + '</td>' +
+        '<td>' + ownerName + '</td>' +
+        '<td>' + formatDateFR(d.voyage.departDate) + '</td>' +
+        '<td>' + statut + '</td>' +
+        '<td>' + verificationLabel(rec) + '</td>' +
+        '<td><button type="button" class="edit-link" data-open-backoffice="' + numero + '">Vérifier</button></td>' +
+      '</tr>';
+    }).join('');
+    q('backofficeTableBody').innerHTML = rowsHTML || '<tr><td colspan="7" class="muted" style="padding:14px;">Aucune déclaration enregistrée pour le moment.</td></tr>';
+  }
+  q('backofficeTableBody').addEventListener('click', function(e){
+    var btn = e.target.closest('[data-open-backoffice]');
+    if(!btn) return;
+    var numero = btn.dataset.openBackoffice;
+    var rec = declarationsStore[numero];
+    if(!rec) return;
+    reviewNumero = numero;
+    reviewData = JSON.parse(JSON.stringify(rec.data));
+    reviewStatuses = (rec.review && rec.review.entities) ? JSON.parse(JSON.stringify(rec.review.entities)) : {};
+    renderReviewScreen();
+    showScreen('review');
+  });
+
+  function updateWizardModeBanner(){
+    var banner = q('wizardModeBanner');
+    if(wizardMode === 'amend'){
+      banner.hidden = false;
+      banner.innerHTML = "✏️ Vous modifiez la déclaration <strong>n° " + wizardTargetNumero + "</strong>. L'envoi créera une <strong>nouvelle déclaration</strong> qui complète la précédente (numéro d'origine conservé en référence) ; les documents déjà déposés restent conservés et la déclaration d'origine n'est pas supprimée.";
+      q('btnSubmit').textContent = 'Envoyer la déclaration modificative';
+    } else if(wizardMode === 'edit'){
+      banner.hidden = false;
+      banner.innerHTML = '🔑 Modification par l\'autorité portuaire de la déclaration <strong>n° ' + wizardTargetNumero + '</strong>. L\'enregistrement mettra à jour cette déclaration directement et une copie sera envoyée par courriel au déclarant.';
+      q('btnSubmit').textContent = 'Enregistrer les modifications';
+    } else {
+      banner.hidden = true;
+      q('btnSubmit').textContent = 'Envoyer ma déclaration';
+    }
+  }
+
+  /* Numéro non séquentiel : évite qu'un numéro puisse être "deviné" en testant 000001, 000002...
+     Alphabet sans caractères ambigus (pas de 0/O, 1/I). */
+  var NUMERO_CHARSET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  function randomChar(){
+    if(window.crypto && window.crypto.getRandomValues){
+      var arr = new Uint32Array(1);
+      window.crypto.getRandomValues(arr);
+      return NUMERO_CHARSET[arr[0] % NUMERO_CHARSET.length];
+    }
+    return NUMERO_CHARSET[Math.floor(Math.random() * NUMERO_CHARSET.length)];
+  }
+  function generateNumero(){
+    declarationCounter++;
+    var code = '';
+    for(var i = 0; i < 6; i++) code += randomChar();
+    var numero = 'DECL-2026-' + code;
+    if(declarationsStore[numero]) return generateNumero(); // collision (improbable) : on retire un numéro
+    return numero;
+  }
+
+  /* ---------- Legal banner ---------- */
+  q('toggleLegalBadge').addEventListener('click', function(){
+    var b = q('legalBanner');
+    b.hidden = !b.hidden;
+  });
+  q('toggleLegalDetail').addEventListener('click', function(){
+    var d = q('legalDetail');
+    d.hidden = !d.hidden;
+    this.textContent = d.hidden ? 'En savoir plus sur la conservation des données et vos droits' : 'Masquer les détails';
+  });
+
+  /* ---------- Navigation ---------- */
+  function updateStepper(){
+    stepperItems.forEach(function(li){
+      var n = parseInt(li.dataset.step, 10);
+      li.classList.remove('active','done');
+      if(n === currentStep) li.classList.add('active');
+      else if(n < currentStep) li.classList.add('done');
+    });
+  }
+
+  function updateNav(){
+    btnPrev.disabled = currentStep === 1;
+    btnNext.hidden = currentStep === TOTAL_STEPS;
+    progressText.textContent = 'Étape ' + currentStep + ' sur ' + TOTAL_STEPS;
+  }
+
+  function goToStep(n){
+    stepPanels.forEach(function(p){
+      p.hidden = parseInt(p.dataset.stepPanel, 10) !== n;
+    });
+    currentStep = n;
+    updateStepper();
+    updateNav();
+    if(n === 5) renderTimeline();
+    if(n === 6) renderSummary();
+    window.scrollTo({top:0, behavior:'smooth'});
+  }
+
+  function validateCurrentStep(){
+    var panel = document.querySelector('.step-panel[data-step-panel="' + currentStep + '"]');
+    var invalid = panel.querySelector(':invalid');
+    if(invalid){
+      invalid.reportValidity();
+      return false;
+    }
+    return true;
+  }
+
+  btnNext.addEventListener('click', function(){
+    if(!validateCurrentStep()) return;
+    if(currentStep < TOTAL_STEPS) goToStep(currentStep + 1);
+  });
+  btnPrev.addEventListener('click', function(){
+    if(currentStep > 1) goToStep(currentStep - 1);
+  });
+  stepperItems.forEach(function(li){
+    li.addEventListener('click', function(){
+      var n = parseInt(li.dataset.step, 10);
+      if(n <= currentStep) goToStep(n);
+    });
+  });
+
+  /* ---------- Step 1 : réservation ---------- */
+  var resYes = q('resYes'), resNo = q('resNo'), reservationField = q('reservationField'), reservationNumber = q('reservationNumber');
+  function syncReservation(){
+    reservationField.hidden = !resYes.checked;
+    reservationNumber.required = resYes.checked;
+    if(!resYes.checked) reservationNumber.value = '';
+  }
+  resYes.addEventListener('change', syncReservation);
+  resNo.addEventListener('change', syncReservation);
+
+  /* ---------- Step 2 : uploads navire ---------- */
+  function wireUpload(inputId, cardId, statusId, nameKey, urlKey){
+    var input = q(inputId), card = q(cardId), status = q(statusId);
+    input.addEventListener('change', function(){
+      if(input.files && input.files[0]){
+        var file = input.files[0];
+        card.classList.add('has-file');
+        status.hidden = false;
+        status.textContent = '✔ ' + file.name;
+        currentFileNames[nameKey] = file.name;
+        var reader = new FileReader();
+        reader.onload = function(){ currentFileNames[urlKey] = reader.result; };
+        reader.readAsDataURL(file);
+      } else {
+        card.classList.remove('has-file');
+        status.hidden = true;
+        currentFileNames[nameKey] = ''; currentFileNames[urlKey] = '';
+      }
+    });
+  }
+  wireUpload('upPapiers','cardPapiers','statusPapiers','papiers','papiersUrl');
+  wireUpload('upAssurance','cardAssurance','statusAssurance','assurance','assuranceUrl');
+
+  /* generic uploads without a dedicated card wrapper class toggle (owner/chef de bord) */
+  function wireSimpleUpload(inputId, statusId, nameKey, urlKey){
+    var input = q(inputId), status = q(statusId);
+    input.addEventListener('change', function(){
+      if(input.files && input.files[0]){
+        var file = input.files[0];
+        status.hidden = false;
+        status.textContent = '✔ ' + file.name;
+        input.closest('.upload-card').classList.add('has-file');
+        currentFileNames[nameKey] = file.name;
+        var reader = new FileReader();
+        reader.onload = function(){ currentFileNames[urlKey] = reader.result; };
+        reader.readAsDataURL(file);
+      } else {
+        status.hidden = true;
+        input.closest('.upload-card').classList.remove('has-file');
+        currentFileNames[nameKey] = ''; currentFileNames[urlKey] = '';
+      }
+    });
+  }
+  wireSimpleUpload('upOwnerId','statusOwnerId','ownerId','ownerIdUrl');
+  wireSimpleUpload('upCdbId','statusCdbId','cdbId','cdbIdUrl');
+
+  /* ---------- Step 3 : type propriétaire ---------- */
+  var ownerSegBtns = document.querySelectorAll('#ownerTypeSeg .seg-btn');
+  var ownerPhysiqueFields = q('ownerPhysiqueFields');
+  var ownerMoraleFields = q('ownerMoraleFields');
+  ownerSegBtns.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      ownerSegBtns.forEach(function(b){ b.classList.remove('active'); });
+      btn.classList.add('active');
+      ownerType = btn.dataset.value;
+      var isPhysique = ownerType === 'physique';
+      ownerPhysiqueFields.hidden = !isPhysique;
+      ownerMoraleFields.hidden = isPhysique;
+      ['ownNom','ownPrenom','ownNaissanceDate','ownNaissanceLieu','ownNationalite','ownEmail','ownTel'].forEach(function(id){
+        q(id).required = isPhysique;
+      });
+      ['ownSociete','ownSocieteNationalite'].forEach(function(id){
+        q(id).required = !isPhysique;
+      });
+    });
+  });
+
+  var chefDeBordToggle = q('chefDeBordToggle');
+  var chefDeBordSection = q('chefDeBordSection');
+  chefDeBordToggle.addEventListener('change', function(){
+    chefDeBordSection.hidden = !chefDeBordToggle.checked;
+    var required = chefDeBordToggle.checked;
+    ['cdbNom','cdbPrenom','cdbNaissanceDate','cdbNaissanceLieu','cdbNationalite','cdbEmail','cdbTel'].forEach(function(id){
+      q(id).required = required;
+    });
+    q('upCdbId').required = required;
+  });
+
+  /* ---------- Step 4 : équipage ---------- */
+  var crewListEl = q('crewList');
+  var crewCountEl = q('crewCount');
+
+  var DOC_TYPE_OPTIONS = ["Carte nationale d'identité","Passeport","Titre de séjour","Permis de conduire"];
+
+  function crewCardHTML(c, idx){
+    return '' +
+      '<div class="crew-card" data-crew-id="' + c.id + '">' +
+        '<button type="button" class="remove-btn" data-remove-crew="' + c.id + '" aria-label="Supprimer cet équipier">✕</button>' +
+        '<h4>Équipier ' + idx + '</h4>' +
+        '<div class="grid-2">' +
+          field(c,'nom','Nom *','text') +
+          field(c,'nomUsage',"Nom d'usage",'text') +
+          field(c,'prenom','Prénom *','text') +
+          field(c,'dateNaissance','Date de naissance *','date') +
+          field(c,'lieuNaissance','Lieu de naissance *','text') +
+          field(c,'nationalite','Nationalité *','text') +
+          field(c,'email','Adresse mél','email') +
+          field(c,'telephone','Téléphone','tel') +
+          selectField(c,'docType','Type de document présenté') +
+          field(c,'docNumero','Numéro du document','text') +
+        '</div>' +
+        '<div class="upload-card" style="max-width:420px;margin-top:4px;">' +
+          '<span class="up-title">Pièce d\'identité de l\'équipier</span>' +
+          '<span class="up-sub">CNI, passeport, permis ou titre de séjour</span>' +
+          '<input type="file" data-id="' + c.id + '" accept=".pdf,.jpg,.jpeg,.png">' +
+          '<span class="up-status" hidden></span>' +
+        '</div>' +
+      '</div>';
+    function field(c, key, label, type){
+      var v = c[key] || '';
+      return '<div class="field"><label>' + label + '</label>' +
+        '<input type="' + type + '" data-id="' + c.id + '" data-field="' + key + '" value="' + v.replace(/"/g,'&quot;') + '"></div>';
+    }
+    function selectField(c, key, label){
+      var v = c[key] || '';
+      var opts = '<option value="">— Sélectionner —</option>' + DOC_TYPE_OPTIONS.map(function(o){
+        var sel = (o === v) ? ' selected' : '';
+        return '<option value="' + o.replace(/"/g,'&quot;') + '"' + sel + '>' + o + '</option>';
+      }).join('');
+      return '<div class="field"><label>' + label + '</label><select data-id="' + c.id + '" data-field="' + key + '">' + opts + '</select></div>';
+    }
+  }
+
+  function updateCrewCount(){
+    crewCountEl.textContent = crewArray.length + ' équipier(s) ajouté(s)';
+  }
+
+  function renumberCrewCards(){
+    crewListEl.querySelectorAll('.crew-card').forEach(function(card, i){
+      var h4 = card.querySelector('h4');
+      if(h4) h4.textContent = 'Équipier ' + (i + 1);
+    });
+  }
+
+  q('btnAddCrew').addEventListener('click', function(){
+    var c = { id: crewIdCounter++, nom:'', nomUsage:'', prenom:'', dateNaissance:'', lieuNaissance:'', email:'', telephone:'', docType:'', docNumero:'', nationalite:'', docFileName:'' };
+    crewArray.push(c);
+    crewListEl.insertAdjacentHTML('beforeend', crewCardHTML(c, crewArray.length));
+    updateCrewCount();
+  });
+
+  function syncCrewField(e){
+    var id = e.target.dataset.id, field = e.target.dataset.field;
+    if(!id || !field) return;
+    var item = crewArray.find(function(x){ return x.id == id; });
+    if(item) item[field] = e.target.value;
+  }
+  crewListEl.addEventListener('input', syncCrewField);
+  crewListEl.addEventListener('change', function(e){
+    if(e.target.type === 'file'){
+      var id = e.target.dataset.id;
+      var item = crewArray.find(function(x){ return x.id == id; });
+      var card = e.target.closest('.upload-card');
+      var statusEl = card.querySelector('.up-status');
+      if(e.target.files && e.target.files[0]){
+        var crewFile = e.target.files[0];
+        if(item) item.docFileName = crewFile.name;
+        card.classList.add('has-file');
+        statusEl.hidden = false;
+        statusEl.textContent = '✔ ' + crewFile.name;
+        var crewReader = new FileReader();
+        crewReader.onload = function(){ if(item) item.docDataUrl = crewReader.result; };
+        crewReader.readAsDataURL(crewFile);
+      } else {
+        if(item){ item.docFileName = ''; item.docDataUrl = ''; }
+        card.classList.remove('has-file');
+        statusEl.hidden = true;
+      }
+    } else {
+      syncCrewField(e);
+    }
+  });
+  crewListEl.addEventListener('click', function(e){
+    var btn = e.target.closest('[data-remove-crew]');
+    if(!btn) return;
+    var id = btn.dataset.removeCrew;
+    crewArray = crewArray.filter(function(x){ return x.id != id; });
+    var node = crewListEl.querySelector('[data-crew-id="' + id + '"]');
+    if(node) node.remove();
+    updateCrewCount();
+    renumberCrewCards();
+  });
+
+  /* ---------- Step 5 : voyage ---------- */
+  q('toggleVoyageHelp').addEventListener('click', function(){
+    var h = q('voyageHelp');
+    h.hidden = !h.hidden;
+  });
+
+  ['voyDepartLieu','voyDepartDate','voyDepartHeure','voyArriveeLieu','voyArriveeDate','voyArriveeHeure'].forEach(function(id){
+    q(id).addEventListener('input', renderTimeline);
+  });
+
+  var stopSegBtns = document.querySelectorAll('#stopTypeSeg .seg-btn');
+  stopSegBtns.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      stopSegBtns.forEach(function(b){ b.classList.remove('active'); });
+      btn.classList.add('active');
+      stopType = btn.dataset.value;
+    });
+  });
+
+  function resetStopForm(){
+    q('stopLieu').value = '';
+    q('stopDateArrivee').value = '';
+    q('stopHeureArrivee').value = '';
+    q('stopDateDepart').value = '';
+    q('stopHeureDepart').value = '';
+  }
+
+  q('btnAddStop').addEventListener('click', function(){
+    q('addStopForm').hidden = false;
+    q('stopFormError').style.display = 'none';
+  });
+  q('btnCancelStop').addEventListener('click', function(){
+    q('addStopForm').hidden = true;
+    resetStopForm();
+  });
+  q('btnConfirmStop').addEventListener('click', function(){
+    var lieu = q('stopLieu').value.trim();
+    var dateArrivee = q('stopDateArrivee').value;
+    if(!lieu || !dateArrivee){
+      q('stopFormError').style.display = 'block';
+      return;
+    }
+    stopsArray.push({
+      id: stopIdCounter++,
+      type: stopType,
+      lieu: lieu,
+      dateArrivee: dateArrivee,
+      heureArrivee: q('stopHeureArrivee').value,
+      dateDepart: q('stopDateDepart').value,
+      heureDepart: q('stopHeureDepart').value
+    });
+    q('addStopForm').hidden = true;
+    resetStopForm();
+    renderTimeline();
+  });
+
+  function formatDateFR(iso){
+    if(!iso) return '—';
+    var parts = iso.split('-');
+    if(parts.length !== 3) return iso;
+    return parts[2] + '/' + parts[1] + '/' + parts[0];
+  }
+
+  function formatStopRange(s){
+    var arr = formatDateFR(s.dateArrivee) + (s.heureArrivee ? ' ' + s.heureArrivee : '');
+    var sameDay = !s.dateDepart || s.dateDepart === s.dateArrivee;
+    if(sameDay){
+      var timePart = '';
+      if(s.heureArrivee) timePart += s.heureArrivee;
+      if(s.heureDepart) timePart += (timePart ? '–' : '') + s.heureDepart;
+      return formatDateFR(s.dateArrivee) + (timePart ? ' · ' + timePart : '');
+    }
+    var dep = formatDateFR(s.dateDepart) + (s.heureDepart ? ' ' + s.heureDepart : '');
+    return arr + ' → ' + dep;
+  }
+
+  function timelineNodeHTML(node){
+    var typeLabels = { depart:'Départ', arrivee:'Arrivée', escale:'Escale', mouillage:'Mouillage' };
+    var isEndpoint = (node.type === 'depart' || node.type === 'arrivee');
+    var dateStr;
+    if(isEndpoint){
+      dateStr = formatDateFR(node.date) + (node.heureDebut ? ' · ' + node.heureDebut : '');
+    } else {
+      dateStr = formatStopRange(node);
+    }
+    var removeBtn = !isEndpoint
+      ? '<button type="button" class="remove-btn small" data-remove-stop="' + node.id + '">Supprimer</button>' : '';
+    return '' +
+      '<div class="timeline-node node-' + node.type + '">' +
+        '<div class="node-icon">' + node.type.charAt(0).toUpperCase() + '</div>' +
+        '<div class="node-card">' +
+          '<span class="node-type-label">' + typeLabels[node.type] + '</span>' +
+          '<strong>' + (node.lieu || '—') + '</strong>' +
+          '<span class="node-date">' + dateStr + '</span>' +
+          removeBtn +
+        '</div>' +
+      '</div>';
+  }
+
+  function renderTimeline(){
+    var departLieu = q('voyDepartLieu').value.trim();
+    var departDate = q('voyDepartDate').value;
+    var departHeure = q('voyDepartHeure').value;
+    var arriveeLieu = q('voyArriveeLieu').value.trim();
+    var arriveeDate = q('voyArriveeDate').value;
+    var arriveeHeure = q('voyArriveeHeure').value;
+
+    var sortedStops = stopsArray.slice().sort(function(a,b){
+      var da = a.dateArrivee || '', db = b.dateArrivee || '';
+      if(da !== db) return da.localeCompare(db);
+      return (a.heureArrivee||'').localeCompare(b.heureArrivee||'');
+    });
+
+    var nodes = [];
+    nodes.push({ type:'depart', lieu: departLieu, date: departDate, heureDebut: departHeure, id:'depart' });
+    sortedStops.forEach(function(s){ nodes.push(s); });
+    nodes.push({ type:'arrivee', lieu: arriveeLieu, date: arriveeDate, heureDebut: arriveeHeure, id:'arrivee' });
+
+    q('timeline').innerHTML = nodes.map(timelineNodeHTML).join('');
+  }
+
+  q('timeline').addEventListener('click', function(e){
+    var btn = e.target.closest('[data-remove-stop]');
+    if(!btn) return;
+    var id = btn.dataset.removeStop;
+    stopsArray = stopsArray.filter(function(x){ return x.id != id; });
+    renderTimeline();
+  });
+
+  /* ---------- Step 6 : récapitulatif ---------- */
+  function val(id){ return q(id).value || ''; }
+  function fileName(id){ var f = q(id).files; return (f && f[0]) ? f[0].name : ''; }
+  function row(label, value, warnIfEmpty){
+    var isEmpty = !value;
+    var cls = (isEmpty && warnIfEmpty) ? ' class="summary-warning"' : '';
+    return '<div class="summary-row"><span class="lbl">' + label + '</span><span' + cls + '>' + (value || 'Non renseigné') + '</span></div>';
+  }
+
+  function renderSummary(){
+    var html = '';
+
+    html += '<div class="summary-section"><h3>Réservation <button type="button" class="edit-link" data-jump="1">Modifier</button></h3>';
+    html += row('Numéro de réservation', resYes.checked ? val('reservationNumber') : 'Aucune réservation');
+    html += '</div>';
+
+    html += '<div class="summary-section"><h3>Navire <button type="button" class="edit-link" data-jump="2">Modifier</button></h3>';
+    html += row('Nom du navire', val('navNom'));
+    html += row("Numéro d'identification", val('navNumId'));
+    html += row('Pavillon', val('navPavillon'));
+    html += row("Port d'enregistrement", val('navPort'));
+    html += row('MMSI / indicatif', val('navMmsi'));
+    html += row('Longueur', val('navLongueur') ? val('navLongueur') + ' m' : '');
+    html += row('Marque / modèle', (val('navMarque') + ' ' + val('navModele')).trim());
+    html += row('Année mise à l\'eau / construction', (val('navAnneeEau') || '?') + ' / ' + (val('navAnneeConstruction') || '?'));
+    html += row('Papiers du navire', fileName('upPapiers'), true);
+    html += row("Attestation d'assurance", fileName('upAssurance'), true);
+    html += '</div>';
+
+    html += '<div class="summary-section"><h3>Propriétaire <button type="button" class="edit-link" data-jump="3">Modifier</button></h3>';
+    if(ownerType === 'physique'){
+      html += row('Nom / Prénom', (val('ownNom') + ' ' + val('ownPrenom')).trim());
+      html += row('Date / lieu de naissance', (val('ownNaissanceDate') ? formatDateFR(val('ownNaissanceDate')) : '?') + ' à ' + (val('ownNaissanceLieu') || '?'));
+      html += row('Nationalité', val('ownNationalite'));
+      html += row('Contact', (val('ownEmail') + ' — ' + val('ownTel')).trim());
+    } else {
+      html += row('Société', val('ownSociete'));
+      html += row('Nationalité', val('ownSocieteNationalite'));
+      html += row('SIRET / SIREN', val('ownSiret'));
+    }
+    html += row("Carte d'identité", fileName('upOwnerId'), true);
+    if(chefDeBordToggle.checked){
+      html += '<hr style="border:none;border-top:1px solid var(--gridline);margin:10px 0;">';
+      html += row('Chef de bord', (val('cdbNom') + ' ' + val('cdbPrenom')).trim());
+      html += row('Nationalité (chef de bord)', val('cdbNationalite'));
+      html += row("Carte d'identité (chef de bord)", fileName('upCdbId'), true);
+    } else {
+      html += row('Chef de bord', 'Identique au propriétaire');
+    }
+    html += '</div>';
+
+    html += '<div class="summary-section"><h3>Équipage (' + crewArray.length + ') <button type="button" class="edit-link" data-jump="4">Modifier</button></h3>';
+    if(crewArray.length === 0){
+      html += '<p class="muted">Aucun équipier ajouté.</p>';
+    } else {
+      crewArray.forEach(function(c, i){
+        html += row('Équipier ' + (i+1), ((c.nom||'?') + ' ' + (c.prenom||'?') + ' — ' + (c.nationalite || '?')));
+      });
+    }
+    html += '</div>';
+
+    html += '<div class="summary-section"><h3>Voyage <button type="button" class="edit-link" data-jump="5">Modifier</button></h3>';
+    html += row('Départ', (val('voyDepartLieu') || '?') + ' le ' + formatDateFR(val('voyDepartDate')) + (val('voyDepartHeure') ? ' à ' + val('voyDepartHeure') : ''));
+    html += row('Arrivée', (val('voyArriveeLieu') || '?') + ' le ' + formatDateFR(val('voyArriveeDate')) + (val('voyArriveeHeure') ? ' à ' + val('voyArriveeHeure') : ''));
+    html += row('Étapes intermédiaires', stopsArray.length + ' (' + stopsArray.filter(function(s){return s.type==='escale';}).length + ' escale(s), ' + stopsArray.filter(function(s){return s.type==='mouillage';}).length + ' mouillage(s))');
+    if(stopsArray.length > 0){
+      var sortedForSummary = stopsArray.slice().sort(function(a,b){
+        var da = a.dateArrivee || '', db = b.dateArrivee || '';
+        if(da !== db) return da.localeCompare(db);
+        return (a.heureArrivee||'').localeCompare(b.heureArrivee||'');
+      });
+      sortedForSummary.forEach(function(s, i){
+        var label = (s.type === 'mouillage' ? 'Mouillage' : 'Escale') + ' ' + (i+1);
+        html += row(label, (s.lieu || '?') + ' — ' + formatStopRange(s));
+      });
+    }
+    html += '</div>';
+
+    q('summaryContent').innerHTML = html;
+    q('summaryContent').querySelectorAll('[data-jump]').forEach(function(btn){
+      btn.addEventListener('click', function(){ goToStep(parseInt(btn.dataset.jump,10)); });
+    });
+  }
+
+  /* ---------- Écran de vérification / validation (autorité portuaire) ---------- */
+  var FIELD_MAP_PERSON = { nom:'nom', nomUsage:'nomUsage', prenom:'prenom', naissance_date:'naissanceDate', naissance_lieu:'naissanceLieu', nationalite:'nationalite', email:'email', tel:'tel', docType:'docType', docNumero:'docNumero' };
+  var FIELD_MAP_CREW = { nom:'nom', nomUsage:'nomUsage', prenom:'prenom', naissance_date:'dateNaissance', naissance_lieu:'lieuNaissance', nationalite:'nationalite', email:'email', tel:'telephone', docType:'docType', docNumero:'docNumero' };
+
+  function renderDocPreviewHTML(doc){
+    if(!doc || (!doc.url && !doc.name)){
+      return '<div class="doc-preview-box"><span class="muted">Aucun document déposé.</span></div>';
+    }
+    if(doc.url && doc.url.indexOf('data:image') === 0){
+      return '<div class="doc-preview-box"><img src="' + doc.url + '" alt="' + (doc.name || 'document') + '"></div>';
+    }
+    if(doc.url && doc.url.indexOf('data:application/pdf') === 0){
+      return '<div class="doc-preview-box"><embed src="' + doc.url + '" type="application/pdf"></div>';
+    }
+    if(doc.url){
+      return '<div class="doc-preview-box"><a href="' + doc.url + '" target="_blank" rel="noopener">📄 Ouvrir ' + (doc.name || 'le document') + '</a></div>';
+    }
+    return '<div class="doc-preview-box"><span class="muted">Aperçu non disponible pour cette démonstration<br>(fichier déposé : ' + doc.name + ')</span></div>';
+  }
+
+  function reviewPersonFieldsHTML(entityKey, obj, fieldMap, crewId){
+    var crewAttr = (crewId != null) ? (' data-crewid="' + crewId + '"') : '';
+    function inp(label, key, type){
+      var v = obj[fieldMap[key]] || '';
+      return '<div class="field"><label>' + label + '</label><input type="' + (type || 'text') + '" data-entity="' + entityKey + '"' + crewAttr + ' data-field="' + fieldMap[key] + '" value="' + String(v).replace(/"/g,'&quot;') + '"></div>';
+    }
+    function sel(label, key){
+      var v = obj[fieldMap[key]] || '';
+      var opts = '<option value="">— Sélectionner —</option>' + DOC_TYPE_OPTIONS.map(function(o){
+        return '<option value="' + o.replace(/"/g,'&quot;') + '"' + (o === v ? ' selected' : '') + '>' + o + '</option>';
+      }).join('');
+      return '<div class="field"><label>' + label + '</label><select data-entity="' + entityKey + '"' + crewAttr + ' data-field="' + fieldMap[key] + '">' + opts + '</select></div>';
+    }
+    return '<div class="grid-2">' +
+      inp('Nom', 'nom') + inp("Nom d'usage", 'nomUsage') + inp('Prénom', 'prenom') +
+      inp('Date de naissance', 'naissance_date', 'date') + inp('Lieu de naissance', 'naissance_lieu') +
+      inp('Nationalité', 'nationalite') + inp('Adresse mél', 'email', 'email') + inp('Téléphone', 'tel', 'tel') +
+      sel('Type de document présenté', 'docType') + inp('Numéro du document', 'docNumero') +
+    '</div>';
+  }
+
+  function reviewNavireFieldsHTML(n){
+    function inp(label, key, type){
+      var v = n[key] || '';
+      return '<div class="field"><label>' + label + '</label><input type="' + (type || 'text') + '" data-entity="navire" data-field="' + key + '" value="' + String(v).replace(/"/g,'&quot;') + '"></div>';
+    }
+    return '<div class="grid-2">' +
+      inp("Numéro d'identification", 'numId') + inp('Nom du navire', 'nom') + inp('Pavillon', 'pavillon') +
+      inp("Port d'enregistrement", 'port') + inp('MMSI / indicatif', 'mmsi') + inp('Longueur (m)', 'longueur', 'number') +
+      inp('Marque', 'marque') + inp('Modèle', 'modele') + inp("Année mise à l'eau", 'anneeEau', 'number') + inp('Année construction', 'anneeConstruction', 'number') +
+    '</div>';
+  }
+
+  function reviewOwnerFieldsHTML(d){
+    if(d.ownerType === 'physique'){
+      return reviewPersonFieldsHTML('proprietaire', d.ownerPhysique, FIELD_MAP_PERSON);
+    }
+    var m = d.ownerMorale;
+    function inp(label, key){
+      var v = m[key] || '';
+      return '<div class="field"><label>' + label + '</label><input type="text" data-entity="proprietaire" data-field="' + key + '" value="' + String(v).replace(/"/g,'&quot;') + '"></div>';
+    }
+    return '<div class="grid-2">' + inp('Nom de la société', 'societe') + inp('Nationalité', 'nationalite') + inp('SIRET / SIREN', 'siret') + '</div>';
+  }
+
+  function statusKeyFor(entity){ return entity.key === 'equipier' ? ('equipier_' + entity.crewId) : entity.key; }
+
+  function buildReviewEntities(){
+    var d = reviewData;
+    var entities = [];
+    entities.push({
+      key: 'navire', title: 'Navire — ' + (d.navire.nom || '?'),
+      docs: [
+        { label: 'Papiers du navire', doc: { name: d.navire.fichierPapiers, url: d.navire.fichierPapiersUrl } },
+        { label: "Attestation d'assurance", doc: { name: d.navire.fichierAssurance, url: d.navire.fichierAssuranceUrl } }
+      ],
+      fieldsHTML: reviewNavireFieldsHTML(d.navire)
+    });
+    var ownerName = d.ownerType === 'physique' ? ((d.ownerPhysique.nom || '?') + ' ' + (d.ownerPhysique.prenom || '')) : (d.ownerMorale.societe || '?');
+    entities.push({
+      key: 'proprietaire', title: 'Propriétaire — ' + ownerName,
+      docs: [ { label: "Carte d'identité", doc: { name: d.ownerFichierId, url: d.ownerFichierIdUrl } } ],
+      fieldsHTML: reviewOwnerFieldsHTML(d)
+    });
+    if(d.chefDeBordDiff){
+      entities.push({
+        key: 'chefDeBord', title: 'Chef de bord — ' + ((d.chefDeBord.nom || '?') + ' ' + (d.chefDeBord.prenom || '')),
+        docs: [ { label: "Carte d'identité", doc: { name: d.chefDeBord.fichierId, url: d.chefDeBord.fichierIdUrl } } ],
+        fieldsHTML: reviewPersonFieldsHTML('chefDeBord', d.chefDeBord, FIELD_MAP_PERSON)
+      });
+    }
+    (d.equipage || []).forEach(function(c, i){
+      entities.push({
+        key: 'equipier', crewId: c.id, title: 'Équipier ' + (i + 1) + ' — ' + ((c.nom || '?') + ' ' + (c.prenom || '')),
+        docs: [ { label: "Pièce d'identité", doc: { name: c.docFileName, url: c.docDataUrl } } ],
+        fieldsHTML: reviewPersonFieldsHTML('equipier', c, FIELD_MAP_CREW, c.id)
+      });
+    });
+    return entities;
+  }
+
+  function updateOverallStatusDisplay(){
+    var keys = Object.keys(reviewStatuses);
+    var hasRejected = keys.some(function(k){ return reviewStatuses[k].status === 'rejected'; });
+    var allAccepted = keys.length > 0 && keys.every(function(k){ return reviewStatuses[k].status === 'accepted'; });
+    var overall = hasRejected ? 'rejected' : (allAccepted ? 'accepted' : 'pending');
+    var label = overall === 'rejected' ? '⛔ La déclaration sera refusée (au moins un élément refusé).' :
+      overall === 'accepted' ? '✅ Tous les éléments sont acceptés — la déclaration sera acceptée.' :
+      '⏳ Décision en attente pour au moins un élément.';
+    var el = q('reviewOverallStatus');
+    if(el) el.textContent = label;
+    return overall;
+  }
+
+  function renderReviewScreen(){
+    var entities = buildReviewEntities();
+    var html = '<div class="mode-banner" style="background:var(--blue-pale);border-color:var(--blue);">🔎 Vérification de la déclaration <strong>n° ' + reviewNumero + '</strong>. Consultez chaque document, corrigez les informations si nécessaire, puis acceptez ou refusez chaque élément.</div>';
+    entities.forEach(function(entity){
+      var skey = statusKeyFor(entity);
+      if(!reviewStatuses[skey]) reviewStatuses[skey] = { status: 'pending', motif: '' };
+      var st = reviewStatuses[skey];
+      var docsHTML = entity.docs.map(function(dd){
+        return '<div style="margin-bottom:6px;"><div class="node-type-label" style="margin-bottom:6px;">' + dd.label + '</div>' + renderDocPreviewHTML(dd.doc) + '</div>';
+      }).join('');
+      html += '' +
+        '<div class="review-card">' +
+          '<h3>' + entity.title + '</h3>' +
+          '<div class="review-columns">' +
+            '<div class="review-doc-col">' + docsHTML + '</div>' +
+            '<div class="review-info-col">' +
+              entity.fieldsHTML +
+              '<div class="review-status-row">' +
+                '<button type="button" class="status-btn status-accept' + (st.status === 'accepted' ? ' active' : '') + '" data-review-status="accepted" data-review-key="' + skey + '">✔ Accepté</button>' +
+                '<button type="button" class="status-btn status-reject' + (st.status === 'rejected' ? ' active' : '') + '" data-review-status="rejected" data-review-key="' + skey + '">✕ Refusé</button>' +
+                '<button type="button" class="status-btn status-pending' + (st.status === 'pending' ? ' active' : '') + '" data-review-status="pending" data-review-key="' + skey + '">… En attente</button>' +
+              '</div>' +
+              '<div class="field motif-field" data-motif-for="' + skey + '"' + (st.status === 'rejected' ? '' : ' hidden') + '>' +
+                '<label>Motif du refus *</label>' +
+                '<input type="text" data-motif-input="' + skey + '" value="' + (st.motif || '').replace(/"/g,'&quot;') + '" placeholder="Ex. document illisible, information incohérente...">' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+    });
+    html += '<div class="summary-section" id="reviewDecisionBox"><h3>Décision finale</h3><p id="reviewOverallStatus" class="muted"></p><button type="button" class="btn-primary large" id="btnValidateReview">Valider et notifier le déclarant</button></div>';
+    html += '<div class="email-preview" id="reviewEmailPreview" hidden></div>';
+    q('reviewBody').innerHTML = html;
+    updateOverallStatusDisplay();
+  }
+
+  function syncReviewField(e){
+    var t = e.target;
+    if(t.dataset.motifInput){
+      var key = t.dataset.motifInput;
+      if(!reviewStatuses[key]) reviewStatuses[key] = { status: 'pending', motif: '' };
+      reviewStatuses[key].motif = t.value;
+      return;
+    }
+    var entity = t.dataset.entity, field = t.dataset.field;
+    if(!entity || !field) return;
+    if(entity === 'navire'){ reviewData.navire[field] = t.value; }
+    else if(entity === 'proprietaire'){
+      if(reviewData.ownerType === 'physique') reviewData.ownerPhysique[field] = t.value;
+      else reviewData.ownerMorale[field] = t.value;
+    }
+    else if(entity === 'chefDeBord'){ reviewData.chefDeBord[field] = t.value; }
+    else if(entity === 'equipier'){
+      var cid = t.dataset.crewid;
+      var item = reviewData.equipage.find(function(x){ return x.id == cid; });
+      if(item) item[field] = t.value;
+    }
+  }
+
+  q('reviewBody').addEventListener('input', syncReviewField);
+  q('reviewBody').addEventListener('change', syncReviewField);
+  q('reviewBody').addEventListener('click', function(e){
+    var statusBtn = e.target.closest('[data-review-status]');
+    if(statusBtn){
+      var key = statusBtn.dataset.reviewKey;
+      var status = statusBtn.dataset.reviewStatus;
+      if(!reviewStatuses[key]) reviewStatuses[key] = { status: 'pending', motif: '' };
+      reviewStatuses[key].status = status;
+      var card = statusBtn.closest('.review-card');
+      card.querySelectorAll('.status-btn').forEach(function(b){ b.classList.remove('active'); });
+      statusBtn.classList.add('active');
+      var motifBox = card.querySelector('[data-motif-for="' + key + '"]');
+      if(motifBox) motifBox.hidden = (status !== 'rejected');
+      updateOverallStatusDisplay();
+      return;
+    }
+    if(e.target.closest('#btnValidateReview')){
+      handleValidateReview();
+    }
+  });
+
+  function handleValidateReview(){
+    var overall = updateOverallStatusDisplay();
+    var missingMotif = Object.keys(reviewStatuses).some(function(k){
+      return reviewStatuses[k].status === 'rejected' && !(reviewStatuses[k].motif || '').trim();
+    });
+    if(missingMotif){
+      alert("Merci d'indiquer un motif pour chaque élément refusé avant de valider.");
+      return;
+    }
+    var rec = declarationsStore[reviewNumero];
+    if(!rec) return;
+    rec.data = reviewData;
+    rec.review = { entities: reviewStatuses, overall: overall, decidedAt: "à l'instant" };
+
+    var email = reviewData.ownerType === 'physique' ? reviewData.ownerPhysique.email : '';
+    var subject, body;
+    if(overall === 'rejected'){
+      var motifs = [];
+      buildReviewEntities().forEach(function(entity){
+        var skey = statusKeyFor(entity);
+        var st = reviewStatuses[skey];
+        if(st && st.status === 'rejected'){ motifs.push('• ' + entity.title + ' : ' + (st.motif || 'motif non précisé')); }
+      });
+      subject = "Votre déclaration d'entrée n° " + reviewNumero + " a été refusée";
+      body = "Bonjour,\n\nVotre déclaration d'entrée n° " + reviewNumero + " a été examinée par l'autorité portuaire et n'a pas pu être acceptée en l'état, pour les motifs suivants :\n\n" + motifs.join('\n') + "\n\nMerci de corriger votre déclaration (numéro à rappeler : " + reviewNumero + ").";
+    } else if(overall === 'accepted'){
+      subject = "Votre déclaration d'entrée n° " + reviewNumero + " a été acceptée";
+      body = "Bonjour,\n\nVotre déclaration d'entrée n° " + reviewNumero + " a été vérifiée et acceptée par l'autorité portuaire. Bon séjour !";
+    } else {
+      subject = "Votre déclaration d'entrée n° " + reviewNumero + " a été modifiée par l'autorité portuaire";
+      body = "Bonjour,\n\nL'autorité portuaire a apporté des modifications et/ou une vérification partielle à votre déclaration n° " + reviewNumero + ". Vous pouvez la consulter à tout moment avec ce numéro.";
+    }
+
+    var panel = q('reviewEmailPreview');
+    panel.hidden = false;
+    panel.innerHTML =
+      '<div class="email-meta">✉️ Courriel envoyé (simulation) à : ' + (email || "l'adresse du déclarant") + '</div>' +
+      '<div class="email-subject">' + subject + '</div>' +
+      '<div style="white-space:pre-line;font-size:13.5px;">' + body + '</div>';
+    panel.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  /* ---------- Collecte / restauration des données de la déclaration ---------- */
+  function getVal(id){ return q(id).value || ''; }
+
+  function collectDeclarationData(){
+    return {
+      hasReservation: resYes.checked,
+      reservationNumber: getVal('reservationNumber'),
+      navire: {
+        numId: getVal('navNumId'), nom: getVal('navNom'), pavillon: getVal('navPavillon'), port: getVal('navPort'),
+        mmsi: getVal('navMmsi'), longueur: getVal('navLongueur'), marque: getVal('navMarque'), modele: getVal('navModele'),
+        anneeEau: getVal('navAnneeEau'), anneeConstruction: getVal('navAnneeConstruction'),
+        fichierPapiers: fileName('upPapiers') || currentFileNames.papiers || '',
+        fichierPapiersUrl: currentFileNames.papiersUrl || '',
+        fichierAssurance: fileName('upAssurance') || currentFileNames.assurance || '',
+        fichierAssuranceUrl: currentFileNames.assuranceUrl || ''
+      },
+      ownerType: ownerType,
+      ownerPhysique: {
+        nom: getVal('ownNom'), nomUsage: getVal('ownNomUsage'), prenom: getVal('ownPrenom'),
+        naissanceDate: getVal('ownNaissanceDate'), naissanceLieu: getVal('ownNaissanceLieu'), nationalite: getVal('ownNationalite'),
+        email: getVal('ownEmail'), tel: getVal('ownTel'), docType: getVal('ownDocType'), docNumero: getVal('ownDocNumero')
+      },
+      ownerMorale: { societe: getVal('ownSociete'), nationalite: getVal('ownSocieteNationalite'), siret: getVal('ownSiret') },
+      ownerFichierId: fileName('upOwnerId') || currentFileNames.ownerId || '',
+      ownerFichierIdUrl: currentFileNames.ownerIdUrl || '',
+      chefDeBordDiff: chefDeBordToggle.checked,
+      chefDeBord: {
+        nom: getVal('cdbNom'), nomUsage: getVal('cdbNomUsage'), prenom: getVal('cdbPrenom'),
+        naissanceDate: getVal('cdbNaissanceDate'), naissanceLieu: getVal('cdbNaissanceLieu'), nationalite: getVal('cdbNationalite'),
+        email: getVal('cdbEmail'), tel: getVal('cdbTel'), docType: getVal('cdbDocType'), docNumero: getVal('cdbDocNumero'),
+        fichierId: fileName('upCdbId') || currentFileNames.cdbId || '',
+        fichierIdUrl: currentFileNames.cdbIdUrl || ''
+      },
+      equipage: crewArray.map(function(c){ return Object.assign({}, c); }),
+      voyage: {
+        departLieu: getVal('voyDepartLieu'), departDate: getVal('voyDepartDate'), departHeure: getVal('voyDepartHeure'),
+        arriveeLieu: getVal('voyArriveeLieu'), arriveeDate: getVal('voyArriveeDate'), arriveeHeure: getVal('voyArriveeHeure')
+      },
+      stops: stopsArray.map(function(s){ return Object.assign({}, s); })
+    };
+  }
+
+  function setFileStatus(inputId, statusId, filename){
+    var input = q(inputId), status = q(statusId), card = input.closest('.upload-card');
+    input.required = false;
+    if(filename){
+      card.classList.add('has-file');
+      status.hidden = false;
+      status.textContent = '✔ déjà déposé : ' + filename;
+    } else {
+      card.classList.remove('has-file');
+      status.hidden = true;
+    }
+  }
+
+  function populateWizardFromData(data){
+    resYes.checked = !!data.hasReservation;
+    resNo.checked = !data.hasReservation;
+    syncReservation();
+    q('reservationNumber').value = data.reservationNumber || '';
+
+    var n = data.navire || {};
+    q('navNumId').value = n.numId || ''; q('navNom').value = n.nom || ''; q('navPavillon').value = n.pavillon || '';
+    q('navPort').value = n.port || ''; q('navMmsi').value = n.mmsi || ''; q('navLongueur').value = n.longueur || '';
+    q('navMarque').value = n.marque || ''; q('navModele').value = n.modele || '';
+    q('navAnneeEau').value = n.anneeEau || ''; q('navAnneeConstruction').value = n.anneeConstruction || '';
+    currentFileNames.papiers = n.fichierPapiers || ''; currentFileNames.papiersUrl = n.fichierPapiersUrl || '';
+    currentFileNames.assurance = n.fichierAssurance || ''; currentFileNames.assuranceUrl = n.fichierAssuranceUrl || '';
+    setFileStatus('upPapiers', 'statusPapiers', currentFileNames.papiers);
+    setFileStatus('upAssurance', 'statusAssurance', currentFileNames.assurance);
+
+    ownerType = data.ownerType || 'physique';
+    ownerSegBtns.forEach(function(b){ b.classList.toggle('active', b.dataset.value === ownerType); });
+    var isPhysique = ownerType === 'physique';
+    ownerPhysiqueFields.hidden = !isPhysique;
+    ownerMoraleFields.hidden = isPhysique;
+    ['ownNom','ownPrenom','ownNaissanceDate','ownNaissanceLieu','ownNationalite','ownEmail','ownTel'].forEach(function(id){ q(id).required = isPhysique; });
+    ['ownSociete','ownSocieteNationalite'].forEach(function(id){ q(id).required = !isPhysique; });
+    var op = data.ownerPhysique || {};
+    q('ownNom').value = op.nom || ''; q('ownNomUsage').value = op.nomUsage || ''; q('ownPrenom').value = op.prenom || '';
+    q('ownNaissanceDate').value = op.naissanceDate || ''; q('ownNaissanceLieu').value = op.naissanceLieu || '';
+    q('ownNationalite').value = op.nationalite || ''; q('ownEmail').value = op.email || ''; q('ownTel').value = op.tel || '';
+    q('ownDocType').value = op.docType || ''; q('ownDocNumero').value = op.docNumero || '';
+    var om = data.ownerMorale || {};
+    q('ownSociete').value = om.societe || ''; q('ownSocieteNationalite').value = om.nationalite || ''; q('ownSiret').value = om.siret || '';
+    currentFileNames.ownerId = data.ownerFichierId || ''; currentFileNames.ownerIdUrl = data.ownerFichierIdUrl || '';
+    setFileStatus('upOwnerId', 'statusOwnerId', currentFileNames.ownerId);
+
+    chefDeBordToggle.checked = !!data.chefDeBordDiff;
+    chefDeBordSection.hidden = !data.chefDeBordDiff;
+    ['cdbNom','cdbPrenom','cdbNaissanceDate','cdbNaissanceLieu','cdbNationalite','cdbEmail','cdbTel'].forEach(function(id){ q(id).required = !!data.chefDeBordDiff; });
+    var cdb = data.chefDeBord || {};
+    q('cdbNom').value = cdb.nom || ''; q('cdbNomUsage').value = cdb.nomUsage || ''; q('cdbPrenom').value = cdb.prenom || '';
+    q('cdbNaissanceDate').value = cdb.naissanceDate || ''; q('cdbNaissanceLieu').value = cdb.naissanceLieu || '';
+    q('cdbNationalite').value = cdb.nationalite || ''; q('cdbEmail').value = cdb.email || ''; q('cdbTel').value = cdb.tel || '';
+    q('cdbDocType').value = cdb.docType || ''; q('cdbDocNumero').value = cdb.docNumero || '';
+    currentFileNames.cdbId = cdb.fichierId || ''; currentFileNames.cdbIdUrl = cdb.fichierIdUrl || '';
+    setFileStatus('upCdbId', 'statusCdbId', currentFileNames.cdbId);
+
+    crewArray = (data.equipage || []).map(function(c){ return Object.assign({}, c); });
+    crewListEl.innerHTML = crewArray.map(function(c, i){ return crewCardHTML(c, i + 1); }).join('');
+    updateCrewCount();
+    crewArray.forEach(function(c){
+      if(c.docFileName){
+        var card = crewListEl.querySelector('[data-crew-id="' + c.id + '"] .upload-card');
+        if(card){
+          card.classList.add('has-file');
+          var st = card.querySelector('.up-status');
+          st.hidden = false;
+          st.textContent = '✔ déjà déposé : ' + c.docFileName;
+        }
+      }
+    });
+    crewIdCounter = crewArray.reduce(function(max, c){ return Math.max(max, c.id); }, 0) + 1;
+
+    var v = data.voyage || {};
+    q('voyDepartLieu').value = v.departLieu || ''; q('voyDepartDate').value = v.departDate || ''; q('voyDepartHeure').value = v.departHeure || '';
+    q('voyArriveeLieu').value = v.arriveeLieu || ''; q('voyArriveeDate').value = v.arriveeDate || ''; q('voyArriveeHeure').value = v.arriveeHeure || '';
+    stopsArray = (data.stops || []).map(function(s){ return Object.assign({}, s); });
+    stopIdCounter = stopsArray.reduce(function(max, s){ return Math.max(max, s.id); }, 0) + 1;
+    renderTimeline();
+  }
+
+  function resetUploadCard(inputId, statusId){
+    var input = q(inputId);
+    input.value = '';
+    input.closest('.upload-card').classList.remove('has-file');
+    q(statusId).hidden = true;
+  }
+
+  function resetWizard(){
+    wizardMode = 'new';
+    wizardTargetNumero = null;
+    currentFileNames = { papiers:'', papiersUrl:'', assurance:'', assuranceUrl:'', ownerId:'', ownerIdUrl:'', cdbId:'', cdbIdUrl:'' };
+
+    resNo.checked = true; resYes.checked = false; syncReservation();
+
+    ['navNumId','navNom','navPavillon','navPort','navMmsi','navLongueur','navMarque','navModele','navAnneeEau','navAnneeConstruction'].forEach(function(id){ q(id).value = ''; });
+    resetUploadCard('upPapiers', 'statusPapiers'); q('upPapiers').required = true;
+    resetUploadCard('upAssurance', 'statusAssurance'); q('upAssurance').required = true;
+
+    ownerType = 'physique';
+    ownerSegBtns.forEach(function(b){ b.classList.toggle('active', b.dataset.value === 'physique'); });
+    ownerPhysiqueFields.hidden = false; ownerMoraleFields.hidden = true;
+    ['ownNom','ownNomUsage','ownPrenom','ownNaissanceDate','ownNaissanceLieu','ownNationalite','ownEmail','ownTel','ownDocType','ownDocNumero','ownSociete','ownSocieteNationalite','ownSiret'].forEach(function(id){ q(id).value = ''; });
+    ['ownNom','ownPrenom','ownNaissanceDate','ownNaissanceLieu','ownNationalite','ownEmail','ownTel'].forEach(function(id){ q(id).required = true; });
+    ['ownSociete','ownSocieteNationalite'].forEach(function(id){ q(id).required = false; });
+    resetUploadCard('upOwnerId', 'statusOwnerId'); q('upOwnerId').required = true;
+
+    chefDeBordToggle.checked = false; chefDeBordSection.hidden = true;
+    ['cdbNom','cdbNomUsage','cdbPrenom','cdbNaissanceDate','cdbNaissanceLieu','cdbNationalite','cdbEmail','cdbTel','cdbDocType','cdbDocNumero'].forEach(function(id){ q(id).value = ''; q(id).required = false; });
+    resetUploadCard('upCdbId', 'statusCdbId'); q('upCdbId').required = false;
+
+    crewArray = []; crewListEl.innerHTML = ''; updateCrewCount();
+
+    ['voyDepartLieu','voyDepartDate','voyDepartHeure','voyArriveeLieu','voyArriveeDate','voyArriveeHeure'].forEach(function(id){ q(id).value = ''; });
+    stopsArray = []; q('timeline').innerHTML = '';
+    q('addStopForm').hidden = true;
+
+    q('confirmationBox').hidden = true;
+    q('btnSubmit').disabled = false;
+    updateWizardModeBanner();
+  }
+
+  function showConfirmation(title, body){
+    var box = q('confirmationBox');
+    box.hidden = false;
+    box.querySelector('strong').textContent = title;
+    box.querySelector('p').textContent = body;
+    box.scrollIntoView({ behavior:'smooth' });
+  }
+
+  q('btnSubmit').addEventListener('click', function(){
+    var data = collectDeclarationData();
+    var email = data.ownerType === 'physique' ? data.ownerPhysique.email : '';
+
+    if(wizardMode === 'edit'){
+      var rec = declarationsStore[wizardTargetNumero];
+      if(rec) rec.data = data;
+      showConfirmation(
+        '✅ Modifications enregistrées — déclaration n° ' + wizardTargetNumero,
+        'Une copie de la déclaration modifiée a été envoyée par courriel à ' + (email || "l'adresse du déclarant") + ' (démonstration — aucun courriel n\'est réellement transmis).'
+      );
+    } else {
+      var newNumero = generateNumero();
+      declarationsStore[newNumero] = {
+        numero: newNumero,
+        amendsNumero: (wizardMode === 'amend' ? wizardTargetNumero : null),
+        amendedByNumero: null,
+        submittedAt: "à l'instant",
+        data: data
+      };
+      var extra = '';
+      if(wizardMode === 'amend'){
+        declarationsStore[wizardTargetNumero].amendedByNumero = newNumero;
+        extra = ' Cette déclaration modifie et complète la déclaration n° ' + wizardTargetNumero + ' (celle-ci reste consultable et n\'est pas supprimée).';
+      }
+      showConfirmation(
+        '✅ Déclaration envoyée avec succès — numéro ' + newNumero,
+        'Conservez ce numéro : il vous permettra de retrouver ou de modifier votre déclaration.' + extra
+      );
+    }
+    q('btnSubmit').disabled = true;
+  });
+
+  /* init */
+  updateStepper();
+  updateNav();
+  showScreen('landing');
+})();
+</script>
+</body>
+</html>
